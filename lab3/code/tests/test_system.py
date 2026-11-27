@@ -68,9 +68,7 @@ class SystemTest(unittest.TestCase):
         self.folder.cleanup()
 
     def product(self):
-        asset = self.app.media.upload(self.seller, self.photo, private=False)[
-            "asset_id"
-        ]
+        asset = self.app.media.upload(self.seller, self.photo, private=False)["asset_id"]
         result = self.app.products.save(
             self.seller, "SE textbook", "book", "good condition", "35.00", [asset]
         )
@@ -96,13 +94,9 @@ class SystemTest(unittest.TestCase):
     def test_password_and_sessions_are_not_plaintext(self):
         connection = self.app.database.connect()
         try:
-            row = connection.execute(
-                "SELECT password FROM users WHERE username='buyer'"
-            ).fetchone()
+            row = connection.execute("SELECT password FROM users WHERE username='buyer'").fetchone()
             self.assertNotIn("Student-password-27", row[0])
-            hashes = [
-                row[0] for row in connection.execute("SELECT token_hash FROM sessions")
-            ]
+            hashes = [row[0] for row in connection.execute("SELECT token_hash FROM sessions")]
             self.assertNotIn(self.buyer, hashes)
         finally:
             connection.close()
@@ -130,21 +124,15 @@ class SystemTest(unittest.TestCase):
         self.app.accounts.register("duplicate", "password123")
         token = self.app.accounts.login("duplicate", "password123")["token"]
         asset = self.app.media.upload(token, self.photo)["asset_id"]
-        result = self.app.accounts.submit_verification(
-            token, "duplicate", "DEMO-buyer", asset
-        )
+        result = self.app.accounts.submit_verification(token, "duplicate", "DEMO-buyer", asset)
         with self.assertRaises(Conflict):
-            self.app.accounts.review_verification(
-                self.admin, result["verification_id"], True
-            )
+            self.app.accounts.review_verification(self.admin, result["verification_id"], True)
         self.assertFalse(self.app.accounts.profile(token)["verified"])
 
     def test_search_combines_filters_and_hides_drafts(self):
         item = self.product()
         self.app.products.save(self.seller, "hidden", "book", "not public")
-        rows = self.app.products.search(
-            keyword="text", category="book", minimum="30", maximum="40"
-        )
+        rows = self.app.products.search(keyword="text", category="book", minimum="30", maximum="40")
         self.assertEqual([row["id"] for row in rows], [item["id"]])
         self.assertFalse(self.app.products.search(keyword="hidden"))
         self.assertFalse(self.app.products.search(category="electronic"))
@@ -156,9 +144,7 @@ class SystemTest(unittest.TestCase):
         offer = self.offer(item)
         self.app.trades.accept(self.buyer, offer["id"], "a")
         with self.assertRaises(Conflict):
-            self.app.products.save(
-                self.seller, product=item["id"], version=item["version"]
-            )
+            self.app.products.save(self.seller, product=item["id"], version=item["version"])
 
     def test_repeated_intent_and_own_product(self):
         item = self.product()
@@ -189,9 +175,7 @@ class SystemTest(unittest.TestCase):
 
         def accept(index):
             try:
-                return self.app.trades.accept(
-                    self.buyer, offer["id"], f"parallel-{index}"
-                )["id"]
+                return self.app.trades.accept(self.buyer, offer["id"], f"parallel-{index}")["id"]
             except Conflict:
                 return None
 
@@ -207,9 +191,7 @@ class SystemTest(unittest.TestCase):
         self.assertEqual(self.app.trades.expire(self.admin)["expired"], 0)
         with self.assertRaises(Conflict):
             self.app.trades.cancel(self.seller, trade["id"], "cancel", "c")
-        self.assertEqual(
-            self.app.trades.confirm(self.seller, trade["id"])["state"], "completed"
-        )
+        self.assertEqual(self.app.trades.confirm(self.seller, trade["id"])["state"], "completed")
 
     def test_completed_amount_and_idempotent_confirmation(self):
         trade = self.trade()
@@ -239,9 +221,7 @@ class SystemTest(unittest.TestCase):
         for index, expected in enumerate((100, 100, 98, 94, 86, 70, 38)):
             offer = self.offer()
             trade = self.app.trades.accept(self.buyer, offer["id"], f"a-{index}")
-            result = self.app.trades.cancel(
-                self.buyer, trade["id"], "reason", f"c-{index}"
-            )
+            result = self.app.trades.cancel(self.buyer, trade["id"], "reason", f"c-{index}")
             self.assertEqual(
                 result,
                 self.app.trades.cancel(self.buyer, trade["id"], "reason", f"c-{index}"),
@@ -270,9 +250,7 @@ class SystemTest(unittest.TestCase):
 
     def test_vote_excludes_parties_duplicate_and_deadline(self):
         item = self.product()
-        case = self.app.moderation.report(self.buyer, "product", item["id"], "issue")[
-            "case_id"
-        ]
+        case = self.app.moderation.report(self.buyer, "product", item["id"], "issue")["case_id"]
         self.app.moderation.publish_vote(self.admin, case, "双方对商品情况存在争议")
         with self.assertRaises(Forbidden):
             self.app.moderation.vote(self.buyer, case, "support")
@@ -287,9 +265,9 @@ class SystemTest(unittest.TestCase):
     def test_public_case_response_has_no_private_evidence(self):
         asset = self.app.media.upload(self.buyer, self.photo)["asset_id"]
         item = self.product()
-        case = self.app.moderation.report(
-            self.buyer, "product", item["id"], "secret", [asset]
-        )["case_id"]
+        case = self.app.moderation.report(self.buyer, "product", item["id"], "secret", [asset])[
+            "case_id"
+        ]
         self.app.moderation.publish_vote(self.admin, case, "事实摘要供参考")
         public = self.app.moderation.public_cases(self.other)[0]
         self.assertEqual(set(public), {"id", "summary", "deadline", "state"})
@@ -299,9 +277,9 @@ class SystemTest(unittest.TestCase):
             self.app.moderation.detail(self.other, case)
 
     def test_appeal_once_and_exact_deadline(self):
-        case = self.app.moderation.report(
-            self.buyer, "user", self.users["seller"], "issue"
-        )["case_id"]
+        case = self.app.moderation.report(self.buyer, "user", self.users["seller"], "issue")[
+            "case_id"
+        ]
         self.app.moderation.decide(self.admin, case, "warning", "reason")
         self.app.moderation.appeal(self.seller, case, "new evidence")
         self.app.moderation.decide(self.admin, case, "dismiss", "reviewed")
@@ -310,9 +288,7 @@ class SystemTest(unittest.TestCase):
 
     def test_failed_dispatch_is_audited_without_sensitive_payload(self):
         with self.assertRaises(Forbidden):
-            self.app.dispatch(
-                "verify_review", {"verification": 1, "approve": True}, self.buyer
-            )
+            self.app.dispatch("verify_review", {"verification": 1, "approve": True}, self.buyer)
         logs = self.app.operations.logs(self.buyer, action="verify_review")
         self.assertEqual(logs[0]["result"], "rejected")
         self.assertNotIn("password", logs[0]["detail"])
@@ -333,9 +309,7 @@ class SystemTest(unittest.TestCase):
         with self.assertRaises(Conflict):
             self.app.trades.accept(self.buyer, offer["id"], "rollback")
         with self.app.database.transaction() as connection:
-            self.assertEqual(
-                connection.execute("SELECT count(*) FROM trades").fetchone()[0], 0
-            )
+            self.assertEqual(connection.execute("SELECT count(*) FROM trades").fetchone()[0], 0)
             row = connection.execute(
                 "SELECT state FROM invitations WHERE id=?", (offer["id"],)
             ).fetchone()
@@ -349,9 +323,9 @@ class SystemTest(unittest.TestCase):
             self.app.trades.cancel(self.buyer, trade["id"], "reason", f"mc{index}")
             trades.append(trade)
         before = self.app.credit.ledger(self.buyer)["score"]
-        case = self.app.moderation.report(
-            self.seller, "trade", trades[-1]["id"], "no show"
-        )["case_id"]
+        case = self.app.moderation.report(self.seller, "trade", trades[-1]["id"], "no show")[
+            "case_id"
+        ]
         self.app.moderation.decide(self.admin, case, "noshow", "recognized")
         self.assertEqual(self.app.credit.ledger(self.buyer)["score"], before)
         event = self.app.credit.ledger(self.buyer)["events"][-1]
@@ -380,22 +354,16 @@ class SystemTest(unittest.TestCase):
             "book",
             "good",
             "35",
-            item["images"]
-            if isinstance(item["images"], list)
-            else json.loads(item["images"]),
+            item["images"] if isinstance(item["images"], list) else json.loads(item["images"]),
             item["id"],
             item["version"],
         )
-        self.assertEqual(
-            self.app.products.submit(self.seller, saved["id"])["state"], "rejected"
-        )
+        self.assertEqual(self.app.products.submit(self.seller, saved["id"])["state"], "rejected")
         self.app.products.review(self.admin, item["id"], True, "误拦截")
         offer = self.offer(self.app.products.detail(item["id"]))
         self.app.trades.accept(self.buyer, offer["id"], "take-down")
         self.app.products.offline(self.admin, item["id"], "违规下架")
-        self.assertEqual(
-            self.app.trades.list_mine(self.buyer)["trades"][0]["state"], "released"
-        )
+        self.assertEqual(self.app.trades.list_mine(self.buyer)["trades"][0]["state"], "released")
         self.assertEqual(self.app.credit.ledger(self.buyer)["score"], 100)
 
     def test_message_privacy_and_dispute_resolution(self):
