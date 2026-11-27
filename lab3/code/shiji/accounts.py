@@ -1,10 +1,10 @@
 """Local credentials, private media and student verification."""
 
-from pathlib import Path
 import hashlib
 import hmac
 import secrets
-import shutil
+from io import BytesIO
+from pathlib import Path
 
 from PIL import Image, UnidentifiedImageError
 
@@ -13,8 +13,7 @@ from .domain import Conflict, DomainError, Forbidden, require, text
 
 def hash_password(password):
     """Use a random salt and constant-time verification, never plaintext storage."""
-    require(isinstance(password, str) and 8 <= len(password) <= 128,
-            "本地原型密码须8～128字符")
+    require(isinstance(password, str) and 8 <= len(password) <= 128, "本地原型密码须8～128字符")
     salt = secrets.token_hex(16)
     digest = hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt), 260000)
     return f"pbkdf2$260000${salt}${digest.hex()}"
@@ -26,9 +25,7 @@ def check_password(password, encoded):
         return False
     try:
         _, rounds, salt, expected = encoded.split("$")
-        digest = hashlib.pbkdf2_hmac(
-            "sha256", password.encode(), bytes.fromhex(salt), int(rounds)
-        )
+        digest = hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt), int(rounds))
         return hmac.compare_digest(digest.hex(), expected)
     except (ValueError, TypeError):
         return False
@@ -58,8 +55,11 @@ class AccountService:
         encoded = hash_password(password)
         username = text(username, "账号", 40)
         with self.db.transaction() as connection:
-            require(connection.execute("SELECT count(*) FROM users").fetchone()[0] == 0,
-                    "数据库已有账号，禁止再次初始化管理员", Conflict)
+            require(
+                connection.execute("SELECT count(*) FROM users").fetchone()[0] == 0,
+                "数据库已有账号，禁止再次初始化管理员",
+                Conflict,
+            )
             cursor = connection.execute(
                 "INSERT INTO users(username,password,admin,verified) VALUES(?,?,1,1)",
                 (username, encoded),
@@ -70,16 +70,16 @@ class AccountService:
     def login(self, username, password):
         """Sessions expire and contain no roles supplied by the client."""
         with self.db.transaction() as connection:
-            row = connection.execute(
-                "SELECT * FROM users WHERE username=?", (username,)
-            ).fetchone()
-            require(row is not None and check_password(password, row["password"]),
-                    "账号或密码错误", Forbidden)
+            row = connection.execute("SELECT * FROM users WHERE username=?", (username,)).fetchone()
+            require(
+                row is not None and check_password(password, row["password"]),
+                "账号或密码错误",
+                Forbidden,
+            )
             token = secrets.token_urlsafe(32)
             connection.execute(
                 "INSERT INTO sessions VALUES(?,?,?)",
-                (hashlib.sha256(token.encode()).hexdigest(), row["id"],
-                 self.db.clock() + 8 * 3600),
+                (hashlib.sha256(token.encode()).hexdigest(), row["id"], self.db.clock() + 8 * 3600),
             )
             self.db.audit(connection, row["id"], "login", "user", row["id"])
             return {"token": token, "user_id": row["id"], "admin": bool(row["admin"])}
@@ -88,8 +88,10 @@ class AccountService:
         """Delete only the caller's session."""
         with self.db.transaction() as connection:
             actor = self.db.actor(connection, token)
-            connection.execute("DELETE FROM sessions WHERE token_hash=?",
-                               (hashlib.sha256(token.encode()).hexdigest(),))
+            connection.execute(
+                "DELETE FROM sessions WHERE token_hash=?",
+                (hashlib.sha256(token.encode()).hexdigest(),),
+            )
             self.db.audit(connection, actor["id"], "logout", "user", actor["id"])
             return {"logged_out": True}
 
@@ -97,8 +99,10 @@ class AccountService:
         """Public-facing profile fields exclude credentials and identity documents."""
         with self.db.transaction() as connection:
             actor = self.db.actor(connection, token)
-            return {key: actor[key] for key in
-                    ("id", "username", "admin", "verified", "restricted", "score")}
+            return {
+                key: actor[key]
+                for key in ("id", "username", "admin", "verified", "restricted", "score")
+            }
 
     def submit_verification(self, token, name, student, asset):
         """Submitting a photo does not itself grant verified permissions."""
@@ -108,15 +112,19 @@ class AccountService:
             actor = self.db.actor(connection, token)
             require(not actor["verified"], "账号已经认证", Conflict)
             image = self.db.row(connection, "media", asset)
-            require(image["owner"] == actor["id"] and image["private"],
-                    "校园卡必须是本人上传的私密图片", Forbidden)
+            require(
+                image["owner"] == actor["id"] and image["private"],
+                "校园卡必须是本人上传的私密图片",
+                Forbidden,
+            )
             cursor = connection.execute(
                 "INSERT INTO verifications(user_id,name,student,asset,state,created) "
                 "VALUES(?,?,?,?,'pending',?)",
                 (actor["id"], name, student, asset, self.db.clock()),
             )
-            self.db.audit(connection, actor["id"], "verification.submit", "verification",
-                          cursor.lastrowid)
+            self.db.audit(
+                connection, actor["id"], "verification.submit", "verification", cursor.lastrowid
+            )
             return {"verification_id": cursor.lastrowid, "state": "pending"}
 
     def verifications(self, token):
@@ -141,13 +149,15 @@ class AccountService:
             record = self.db.row(connection, "verifications", verification)
             require(record["state"] == "pending", "认证申请不在待审状态", Conflict)
             state = "approved" if approve else "rejected"
-            connection.execute("UPDATE verifications SET state=?,reason=? WHERE id=?",
-                               (state, reason, verification))
+            connection.execute(
+                "UPDATE verifications SET state=?,reason=? WHERE id=?",
+                (state, reason, verification),
+            )
             if approve:
-                connection.execute("UPDATE users SET verified=1 WHERE id=?",
-                                   (record["user_id"],))
-            self.db.audit(connection, actor["id"], "verification.review", "verification",
-                          verification, state)
+                connection.execute("UPDATE users SET verified=1 WHERE id=?", (record["user_id"],))
+            self.db.audit(
+                connection, actor["id"], "verification.review", "verification", verification, state
+            )
             return {"state": state}
 
     def restrict(self, token, user, restricted, reason):
@@ -158,8 +168,7 @@ class AccountService:
             actor = self.db.actor(connection, token, admin=True)
             target = self.db.row(connection, "users", user)
             require(not target["admin"], "本原型不限制管理员账号")
-            connection.execute("UPDATE users SET restricted=? WHERE id=?",
-                               (int(restricted), user))
+            connection.execute("UPDATE users SET restricted=? WHERE id=?", (int(restricted), user))
             self.db.audit(connection, actor["id"], "account.restrict", "user", user, reason)
             return {"restricted": restricted}
 
@@ -180,7 +189,7 @@ class MediaService:
         data = path.read_bytes()
         require(0 < len(data) <= 5 * 1024 * 1024, "图片上限5MiB")
         try:
-            with Image.open(path) as image:
+            with Image.open(BytesIO(data)) as image:
                 require(image.format in ("PNG", "JPEG", "WEBP"), "不支持图片格式")
                 require(image.width * image.height <= 25_000_000, "图片像素过大")
                 suffix = {"PNG": ".png", "JPEG": ".jpg", "WEBP": ".webp"}[image.format]
@@ -203,8 +212,11 @@ class MediaService:
         with self.db.transaction() as connection:
             actor = self.db.actor(connection, token)
             record = self.db.row(connection, "media", asset)
-            require(not record["private"] or actor["admin"] or actor["id"] == record["owner"],
-                    "无权读取私密材料", Forbidden)
+            require(
+                not record["private"] or actor["admin"] or actor["id"] == record["owner"],
+                "无权读取私密材料",
+                Forbidden,
+            )
             path = self.root / (record["digest"] + record["suffix"])
             require(path.exists(), "媒体文件缺失，请检查备份")
             return path.read_bytes()

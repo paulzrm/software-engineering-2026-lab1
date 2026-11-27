@@ -1,0 +1,81 @@
+{
+  "files": [
+    {
+      "file": "code/shiji/__init__.py",
+      "physical": 3,
+      "effective": 1
+    },
+    {
+      "file": "code/shiji/accounts.py",
+      "physical": 230,
+      "effective": 188
+    },
+    {
+      "file": "code/shiji/application.py",
+      "physical": 415,
+      "effective": 397
+    },
+    {
+      "file": "code/shiji/credit.py",
+      "physical": 197,
+      "effective": 161
+    },
+    {
+      "file": "code/shiji/database.py",
+      "physical": 224,
+      "effective": 200
+    },
+    {
+      "file": "code/shiji/desktop.py",
+      "physical": 199,
+      "effective": 172
+    },
+    {
+      "file": "code/shiji/domain.py",
+      "physical": 115,
+      "effective": 76
+    },
+    {
+      "file": "code/shiji/maintenance.py",
+      "physical": 27,
+      "effective": 19
+    },
+    {
+      "file": "code/shiji/models.py",
+      "physical": 114,
+      "effective": 73
+    },
+    {
+      "file": "code/shiji/moderation.py",
+      "physical": 193,
+      "effective": 169
+    },
+    {
+      "file": "code/shiji/operations.py",
+      "physical": 165,
+      "effective": 147
+    },
+    {
+      "file": "code/shiji/products.py",
+      "physical": 258,
+      "effective": 233
+    },
+    {
+      "file": "code/shiji/trades.py",
+      "physical": 328,
+      "effective": 296
+    },
+    {
+      "file": "code/run.py",
+      "physical": 72,
+      "effective": 60
+    }
+  ],
+  "physical": 2540,
+  "effective": 2192,
+  "business_effective_without_desktop": 2020,
+  "excluded": "tests, demo.py, report/tools, dependencies, blank lines, comments, docstrings",
+  "python": "3.12.14",
+  "sqlite": "3.53.1",
+  "platform": "Windows-11-10.0.26300-SP0"
+}

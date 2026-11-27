@@ -1,0 +1,17 @@
+Name                             Stmts   Miss  Cover   Missing
+--------------------------------------------------------------
+lab3\code\shiji\__init__.py          1      0   100%
+lab3\code\shiji\accounts.py        140     14    90%   25, 30-31, 89-96, 135, 226-230
+lab3\code\shiji\application.py      66      5    92%   380-381, 399-400, 405
+lab3\code\shiji\credit.py          100      4    96%   139-142
+lab3\code\shiji\database.py         67      1    99%   175
+lab3\code\shiji\desktop.py         149    149     0%   3-199
+lab3\code\shiji\domain.py           67      7    90%   80-81, 91-94, 102
+lab3\code\shiji\maintenance.py      12      0   100%
+lab3\code\shiji\models.py           64      1    98%   100
+lab3\code\shiji\moderation.py      103     14    86%   127-137, 148, 159-161, 167-169
+lab3\code\shiji\operations.py      105      3    97%   162-164
+lab3\code\shiji\products.py        129     10    92%   93, 95, 181, 216-218, 238-240, 256
+lab3\code\shiji\trades.py          171     14    92%   40-57, 141, 278
+--------------------------------------------------------------
+TOTAL                             1174    222    81%

@@ -1,12 +1,12 @@
 """Audits, correct statistics, consistent backups and integrity inspection."""
 
-from pathlib import Path
 import hashlib
 import json
 import shutil
 import sqlite3
 import tempfile
 import zipfile
+from pathlib import Path
 
 from .domain import Forbidden, require
 
@@ -32,12 +32,17 @@ class OperationsService:
             ).fetchone()
             states = connection.execute(
                 "SELECT state,count(*) AS count FROM products WHERE seller=? "
-                "AND published IS NOT NULL GROUP BY state", (actor["id"],),
+                "AND published IS NOT NULL GROUP BY state",
+                (actor["id"],),
             )
-            return {"published": published, "completed": row["completed"],
-                    "amount_cents": row["cents"], "amount": f"{row['cents'] / 100:.2f}",
-                    "states": [dict(item) for item in states],
-                    "note": "线下标价统计，不代表平台收款"}
+            return {
+                "published": published,
+                "completed": row["completed"],
+                "amount_cents": row["cents"],
+                "amount": f"{row['cents'] / 100:.2f}",
+                "states": [dict(item) for item in states],
+                "note": "线下标价统计，不代表平台收款",
+            }
 
     def logs(self, token, user=None, since=0, until=None, action="", limit=100):
         """Object-level ownership is enforced independently of query parameters."""
@@ -56,8 +61,8 @@ class OperationsService:
                 clauses.append("action=?")
                 values.append(action)
             rows = connection.execute(
-                "SELECT * FROM audit WHERE " + " AND ".join(clauses)
-                + " ORDER BY id DESC LIMIT ?", values + [limit],
+                "SELECT * FROM audit WHERE " + " AND ".join(clauses) + " ORDER BY id DESC LIMIT ?",
+                values + [limit],
             )
             return [dict(row) for row in rows]
 
@@ -67,14 +72,21 @@ class OperationsService:
             self.db.actor(connection, token, admin=True)
             foreign = [tuple(row) for row in connection.execute("PRAGMA foreign_key_check")]
             checks = [row[0] for row in connection.execute("PRAGMA integrity_check")]
-            mismatch = [dict(row) for row in connection.execute(
-                "SELECT t.id,p.state AS product_state,t.state AS trade_state "
-                "FROM trades t JOIN products p ON p.id=t.product "
-                "WHERE (t.state IN ('locked','buyer_confirmed','seller_confirmed') "
-                "AND p.state<>'locked') OR (t.state='completed' AND p.state<>'sold')"
-            )]
-            return {"sqlite": checks, "foreign_key_errors": foreign,
-                    "state_errors": mismatch, "ok": checks == ["ok"] and not foreign and not mismatch}
+            mismatch = [
+                dict(row)
+                for row in connection.execute(
+                    "SELECT t.id,p.state AS product_state,t.state AS trade_state "
+                    "FROM trades t JOIN products p ON p.id=t.product "
+                    "WHERE (t.state IN ('locked','buyer_confirmed','seller_confirmed') "
+                    "AND p.state<>'locked') OR (t.state='completed' AND p.state<>'sold')"
+                )
+            ]
+            return {
+                "sqlite": checks,
+                "foreign_key_errors": foreign,
+                "state_errors": mismatch,
+                "ok": checks == ["ok"] and not foreign and not mismatch,
+            }
 
     def backup(self, token, destination):
         """Hold a writer reservation while snapshotting DB and referenced media."""
@@ -100,8 +112,12 @@ class OperationsService:
                     data = snapshot.read_bytes()
                     archive.writestr("shiji.sqlite3", data)
                     manifest["files"]["shiji.sqlite3"] = hashlib.sha256(data).hexdigest()
+                    seen = set()
                     for row in assets:
                         name = row["digest"] + row["suffix"]
+                        if name in seen:
+                            continue
+                        seen.add(name)
                         data = (self.db.root / "media" / name).read_bytes()
                         archive.writestr("media/" + name, data)
                         manifest["files"]["media/" + name] = hashlib.sha256(data).hexdigest()
@@ -131,10 +147,14 @@ class OperationsService:
                     target.write_bytes(data)
                 connection = sqlite3.connect(destination / "shiji.sqlite3")
                 try:
-                    require(connection.execute("PRAGMA integrity_check").fetchone()[0] == "ok",
-                            "恢复数据库完整性失败")
-                    require(not connection.execute("PRAGMA foreign_key_check").fetchall(),
-                            "恢复数据库关联损坏")
+                    require(
+                        connection.execute("PRAGMA integrity_check").fetchone()[0] == "ok",
+                        "恢复数据库完整性失败",
+                    )
+                    require(
+                        not connection.execute("PRAGMA foreign_key_check").fetchall(),
+                        "恢复数据库关联损坏",
+                    )
                     connection.execute("DELETE FROM sessions")
                     connection.commit()
                 finally:

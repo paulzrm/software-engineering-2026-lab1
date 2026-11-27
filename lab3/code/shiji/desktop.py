@@ -1,9 +1,9 @@
 """Handwritten tkinter desktop workbench; no GUI designer-generated source."""
 
-from concurrent.futures import ThreadPoolExecutor
 import json
 import queue
 import tkinter as tk
+from concurrent.futures import ThreadPoolExecutor
 from tkinter import filedialog, messagebox, ttk
 
 from .domain import DomainError
@@ -52,8 +52,9 @@ class Desktop:
         layout.add(right, weight=4)
         self.title = ttk.Label(right, text="选择左侧功能", style="Heading.TLabel")
         self.title.pack(anchor="w", pady=(0, 8))
-        self.description = ttk.Label(right, text="参数采用可编辑JSON，执行前请检查编号和状态。",
-                                     wraplength=700)
+        self.description = ttk.Label(
+            right, text="参数采用可编辑JSON，执行前请检查编号和状态。", wraplength=700
+        )
         self.description.pack(anchor="w", pady=(0, 8))
         self.input = tk.Text(right, height=11, font=("Consolas", 11), undo=True)
         self.input.pack(fill="x")
@@ -61,12 +62,16 @@ class Desktop:
         buttons.pack(fill="x", pady=10)
         self.execute_button = ttk.Button(buttons, text="执行所选操作", command=self.execute)
         self.execute_button.pack(side="left")
-        ttk.Button(buttons, text="选择上传图片", command=self.choose_image).pack(side="left", padx=8)
+        ttk.Button(buttons, text="选择上传图片", command=self.choose_image).pack(
+            side="left", padx=8
+        )
         ttk.Button(buttons, text="清空输出", command=self.clear).pack(side="right")
         ttk.Label(right, text="操作结果（记下返回的商品、预约、邀请、交易编号）").pack(anchor="w")
         self.output = tk.Text(right, height=17, font=("Consolas", 10), wrap="word")
         self.output.pack(fill="both", expand=True, pady=(6, 0))
-        footer = ttk.Label(self.root, text="线下交易 · 双方确认才完成 · 私密证据不公开 · 本地数据库持久化")
+        footer = ttk.Label(
+            self.root, text="线下交易 · 双方确认才完成 · 私密证据不公开 · 本地数据库持久化"
+        )
         footer.pack(pady=(0, 10))
 
     def _populate(self):
@@ -80,8 +85,7 @@ class Desktop:
                 group = "group:" + command.group
                 groups[command.group] = group
                 self.tree.insert("", "end", iid=group, text=command.group, open=True)
-            self.tree.insert(groups[command.group], "end", iid=command.name,
-                             text=command.label)
+            self.tree.insert(groups[command.group], "end", iid=command.name, text=command.label)
 
     def select(self, _event=None):
         """Examples are editable; no hidden default operation executes on selection."""
@@ -91,8 +95,10 @@ class Desktop:
         self.selection = values[0]
         command = self.app.commands[self.selection]
         self.title.configure(text=command.label)
-        self.description.configure(text=f"操作：{command.name}。修改下面的示例参数，再点击执行。"
-                                   "编号来自先前返回结果；布尔值用true/false。")
+        self.description.configure(
+            text=f"操作：{command.name}。修改下面的示例参数，再点击执行。"
+            "编号来自先前返回结果；布尔值用true/false。"
+        )
         self.input.delete("1.0", "end")
         self.input.insert("1.0", json.dumps(command.example, ensure_ascii=False, indent=2))
 
@@ -130,8 +136,10 @@ class Desktop:
             if name == "login":
                 self.token = result["token"]
                 self.admin = result["admin"]
-                self.status.set(f"已登录 · 用户{result['user_id']} · "
-                                + ("管理员" if self.admin else "普通用户"))
+                self.status.set(
+                    f"已登录 · 用户{result['user_id']} · "
+                    + ("管理员" if self.admin else "普通用户")
+                )
                 result = {key: value for key, value in result.items() if key != "token"}
                 self.input.delete("1.0", "end")
                 self._populate()
@@ -140,8 +148,10 @@ class Desktop:
                 self.admin = False
                 self.status.set("未登录")
                 self._populate()
-            self.output.insert("end", f"\n[{name}] 成功\n"
-                               + json.dumps(result, ensure_ascii=False, indent=2) + "\n")
+            self.output.insert(
+                "end",
+                f"\n[{name}] 成功\n" + json.dumps(result, ensure_ascii=False, indent=2) + "\n",
+            )
         except DomainError as exc:
             self.output.insert("end", f"\n[{name}] 已拒绝：{exc}\n")
         except (OSError, ValueError, TypeError) as exc:
@@ -158,8 +168,9 @@ class Desktop:
             self.selection = "upload"
             self.title.configure(text="上传图片")
             self.input.delete("1.0", "end")
-            self.input.insert("1.0", json.dumps({"path": path, "private": True},
-                                               ensure_ascii=False, indent=2))
+            self.input.insert(
+                "1.0", json.dumps({"path": path, "private": True}, ensure_ascii=False, indent=2)
+            )
 
     def clear(self):
         """Only clear presentation; committed audit records are not deleted."""

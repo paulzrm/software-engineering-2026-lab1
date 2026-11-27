@@ -1,0 +1,2 @@
+python -m compileall -q lab3/code
+exit_code=0

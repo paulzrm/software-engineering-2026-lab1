@@ -1,0 +1,48 @@
+@startuml
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 16
+skinparam dpi 150
+skinparam shadowing false
+left to right direction
+title 实验三：桌面实现组件图
+component "Tkinter Desktop" as Desktop
+component "JSON-lines CLI" as CLI
+component "Application\nCommand Registry / Dispatch" as App
+package "领域服务" {
+ component "AccountService / MediaService" as Auth
+ component "ProductService" as Products
+ component "TradeService" as Trades
+ component "CreditService / PenaltyPolicy" as Credit
+ component "ModerationService" as Cases
+ component "OperationsService / Maintenance" as Ops
+}
+component "User / Product / Reservation\nInvitation / Trade" as Models
+component "Database\nBEGIN IMMEDIATE / audit / replay" as DB
+database "SQLite WAL\n唯一约束 / 外键" as SQL
+folder "本地media目录\n按媒体ID鉴权" as Media
+Desktop --> App
+CLI --> App
+App --> Auth
+App --> Products
+App --> Trades
+App --> Credit
+App --> Cases
+App --> Ops
+Products --> Models
+Trades --> Models
+Trades --> Credit
+Cases --> Credit
+Auth --> DB
+Products --> DB
+Trades --> DB
+Credit --> DB
+Cases --> DB
+Ops --> DB
+DB --> SQL
+Auth --> Media
+Ops --> Media : 备份与恢复
+note bottom of SQL
+本地原型串行化写事务替代PostgreSQL行锁。
+未声称达到原设计百人并发性能目标。
+end note
+@enduml

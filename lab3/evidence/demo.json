@@ -1,0 +1,43 @@
+{
+  "demo": [
+    {
+      "product": 1,
+      "trade": 1,
+      "state": "completed"
+    },
+    {
+      "product": 2,
+      "trade": 2,
+      "state": "buyer_confirmed"
+    },
+    {
+      "published": 3,
+      "completed": 1,
+      "amount_cents": 3500,
+      "amount": "35.00",
+      "states": [
+        {
+          "state": "available",
+          "count": 1
+        },
+        {
+          "state": "locked",
+          "count": 1
+        },
+        {
+          "state": "sold",
+          "count": 1
+        }
+      ],
+      "note": "线下标价统计，不代表平台收款"
+    },
+    {
+      "sqlite": [
+        "ok"
+      ],
+      "foreign_key_errors": [],
+      "state_errors": [],
+      "ok": true
+    }
+  ]
+}

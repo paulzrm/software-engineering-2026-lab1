@@ -1,13 +1,12 @@
 """Entry point for the desktop UI, JSON-lines CLI, provisioning and restore."""
 
 import argparse
-from getpass import getpass
 import json
-from pathlib import Path
 import sys
+from getpass import getpass
+from pathlib import Path
 
 from shiji.application import Application
-from shiji.desktop import Desktop
 from shiji.domain import DomainError
 from shiji.operations import OperationsService
 
@@ -15,8 +14,12 @@ from shiji.operations import OperationsService
 def console(app):
     """A JSON-lines protocol is scriptable without passwords in command arguments."""
     token = None
-    print(json.dumps({"ready": True, "hint": "输入JSON：{op,payload}；op=help列出操作"},
-                     ensure_ascii=False), flush=True)
+    print(
+        json.dumps(
+            {"ready": True, "hint": "输入JSON：{op,payload}；op=help列出操作"}, ensure_ascii=False
+        ),
+        flush=True,
+    )
     for line in sys.stdin:
         try:
             data = json.loads(line)
@@ -56,6 +59,8 @@ def main():
         elif args.cli:
             console(app)
         else:
+            from shiji.desktop import Desktop
+
             Desktop(app).run()
     except (DomainError, OSError) as exc:
         print(f"错误：{exc}", file=sys.stderr)

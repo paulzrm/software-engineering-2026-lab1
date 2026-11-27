@@ -1,10 +1,10 @@
 """SQLite repositories, transactions, uniqueness constraints and auditing."""
 
-from contextlib import contextmanager
-from pathlib import Path
 import hashlib
 import json
 import sqlite3
+from contextlib import closing, contextmanager
+from pathlib import Path
 
 from .domain import Conflict, Forbidden, NotFound, require, utc_now
 
@@ -126,7 +126,7 @@ class Database:
         self.root.mkdir(parents=True, exist_ok=True)
         self.path = self.root / "shiji.sqlite3"
         self.clock = clock
-        with self.connect() as connection:
+        with closing(self.connect()) as connection:
             connection.execute("PRAGMA journal_mode=WAL")
             connection.executescript(SCHEMA)
 
@@ -157,12 +157,20 @@ class Database:
     @staticmethod
     def row(connection, table, identifier):
         """Identifiers are internal constants; never interpolate user table names."""
-        allowed = {"users", "media", "products", "reservations", "invitations",
-                   "trades", "cases", "verifications", "quiz_attempts", "credit_events"}
+        allowed = {
+            "users",
+            "media",
+            "products",
+            "reservations",
+            "invitations",
+            "trades",
+            "cases",
+            "verifications",
+            "quiz_attempts",
+            "credit_events",
+        }
         require(table in allowed, "未知数据表")
-        result = connection.execute(
-            f"SELECT * FROM {table} WHERE id=?", (identifier,)
-        ).fetchone()
+        result = connection.execute(f"SELECT * FROM {table} WHERE id=?", (identifier,)).fetchone()
         if result is None:
             raise NotFound("记录不存在")
         return dict(result)
@@ -180,7 +188,8 @@ class Database:
         digest = hashlib.sha256(str(token).encode()).hexdigest()
         row = connection.execute(
             "SELECT u.* FROM users u JOIN sessions s ON s.user_id=u.id "
-            "WHERE s.token_hash=? AND s.expires>?", (digest, self.clock())
+            "WHERE s.token_hash=? AND s.expires>?",
+            (digest, self.clock()),
         ).fetchone()
         require(row is not None, "请先登录或会话已过期", Forbidden)
         actor = dict(row)
