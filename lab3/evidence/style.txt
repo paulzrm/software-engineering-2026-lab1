@@ -1,2 +1,142 @@
 All checks passed!
-15 files already formatted
+unformatted: File would be reformatted
+   --> lab3\code\tests\test_system.py:71:79
+    |
+70  |     def product(self):
+    -         asset = self.app.media.upload(self.seller, self.photo, private=False)[
+    -             "asset_id"
+    -         ]
+71  +         asset = self.app.media.upload(self.seller, self.photo, private=False)["asset_id"]
+72  |         result = self.app.products.save(
+--------------------------------------------------------------------------------
+96  |         try:
+    -             row = connection.execute(
+    -                 "SELECT password FROM users WHERE username='buyer'"
+    -             ).fetchone()
+97  +             row = connection.execute("SELECT password FROM users WHERE username='buyer'").fetchone()
+98  |             self.assertNotIn("Student-password-27", row[0])
+    -             hashes = [
+    -                 row[0] for row in connection.execute("SELECT token_hash FROM sessions")
+    -             ]
+99  +             hashes = [row[0] for row in connection.execute("SELECT token_hash FROM sessions")]
+100 |             self.assertNotIn(self.buyer, hashes)
+--------------------------------------------------------------------------------
+126 |         asset = self.app.media.upload(token, self.photo)["asset_id"]
+    -         result = self.app.accounts.submit_verification(
+    -             token, "duplicate", "DEMO-buyer", asset
+    -         )
+127 +         result = self.app.accounts.submit_verification(token, "duplicate", "DEMO-buyer", asset)
+128 |         with self.assertRaises(Conflict):
+    -             self.app.accounts.review_verification(
+    -                 self.admin, result["verification_id"], True
+    -             )
+129 +             self.app.accounts.review_verification(self.admin, result["verification_id"], True)
+130 |         self.assertFalse(self.app.accounts.profile(token)["verified"])
+--------------------------------------------------------------------------------
+134 |         self.app.products.save(self.seller, "hidden", "book", "not public")
+    -         rows = self.app.products.search(
+    -             keyword="text", category="book", minimum="30", maximum="40"
+    -         )
+135 +         rows = self.app.products.search(keyword="text", category="book", minimum="30", maximum="40")
+136 |         self.assertEqual([row["id"] for row in rows], [item["id"]])
+--------------------------------------------------------------------------------
+146 |         with self.assertRaises(Conflict):
+    -             self.app.products.save(
+    -                 self.seller, product=item["id"], version=item["version"]
+    -             )
+147 +             self.app.products.save(self.seller, product=item["id"], version=item["version"])
+148 |
+--------------------------------------------------------------------------------
+177 |             try:
+    -                 return self.app.trades.accept(
+    -                     self.buyer, offer["id"], f"parallel-{index}"
+    -                 )["id"]
+178 +                 return self.app.trades.accept(self.buyer, offer["id"], f"parallel-{index}")["id"]
+179 |             except Conflict:
+--------------------------------------------------------------------------------
+193 |             self.app.trades.cancel(self.seller, trade["id"], "cancel", "c")
+    -         self.assertEqual(
+    -             self.app.trades.confirm(self.seller, trade["id"])["state"], "completed"
+    -         )
+194 +         self.assertEqual(self.app.trades.confirm(self.seller, trade["id"])["state"], "completed")
+195 |
+--------------------------------------------------------------------------------
+223 |             trade = self.app.trades.accept(self.buyer, offer["id"], f"a-{index}")
+    -             result = self.app.trades.cancel(
+    -                 self.buyer, trade["id"], "reason", f"c-{index}"
+    -             )
+224 +             result = self.app.trades.cancel(self.buyer, trade["id"], "reason", f"c-{index}")
+225 |             self.assertEqual(
+--------------------------------------------------------------------------------
+252 |         item = self.product()
+    -         case = self.app.moderation.report(self.buyer, "product", item["id"], "issue")[
+    -             "case_id"
+    -         ]
+253 +         case = self.app.moderation.report(self.buyer, "product", item["id"], "issue")["case_id"]
+254 |         self.app.moderation.publish_vote(self.admin, case, "双方对商品情况存在争议")
+--------------------------------------------------------------------------------
+267 |         item = self.product()
+    -         case = self.app.moderation.report(
+    -             self.buyer, "product", item["id"], "secret", [asset]
+    -         )["case_id"]
+268 +         case = self.app.moderation.report(self.buyer, "product", item["id"], "secret", [asset])[
+269 +             "case_id"
+270 +         ]
+271 |         self.app.moderation.publish_vote(self.admin, case, "事实摘要供参考")
+--------------------------------------------------------------------------------
+279 |     def test_appeal_once_and_exact_deadline(self):
+    -         case = self.app.moderation.report(
+    -             self.buyer, "user", self.users["seller"], "issue"
+    -         )["case_id"]
+280 +         case = self.app.moderation.report(self.buyer, "user", self.users["seller"], "issue")[
+281 +             "case_id"
+282 +         ]
+283 |         self.app.moderation.decide(self.admin, case, "warning", "reason")
+--------------------------------------------------------------------------------
+290 |         with self.assertRaises(Forbidden):
+    -             self.app.dispatch(
+    -                 "verify_review", {"verification": 1, "approve": True}, self.buyer
+    -             )
+291 +             self.app.dispatch("verify_review", {"verification": 1, "approve": True}, self.buyer)
+292 |         logs = self.app.operations.logs(self.buyer, action="verify_review")
+--------------------------------------------------------------------------------
+311 |         with self.app.database.transaction() as connection:
+    -             self.assertEqual(
+    -                 connection.execute("SELECT count(*) FROM trades").fetchone()[0], 0
+    -             )
+312 +             self.assertEqual(connection.execute("SELECT count(*) FROM trades").fetchone()[0], 0)
+313 |             row = connection.execute(
+--------------------------------------------------------------------------------
+325 |         before = self.app.credit.ledger(self.buyer)["score"]
+    -         case = self.app.moderation.report(
+    -             self.seller, "trade", trades[-1]["id"], "no show"
+    -         )["case_id"]
+326 +         case = self.app.moderation.report(self.seller, "trade", trades[-1]["id"], "no show")[
+327 +             "case_id"
+328 +         ]
+329 |         self.app.moderation.decide(self.admin, case, "noshow", "recognized")
+--------------------------------------------------------------------------------
+356 |             "35",
+    -             item["images"]
+    -             if isinstance(item["images"], list)
+    -             else json.loads(item["images"]),
+357 +             item["images"] if isinstance(item["images"], list) else json.loads(item["images"]),
+358 |             item["id"],
+359 |             item["version"],
+360 |         )
+    -         self.assertEqual(
+    -             self.app.products.submit(self.seller, saved["id"])["state"], "rejected"
+    -         )
+361 +         self.assertEqual(self.app.products.submit(self.seller, saved["id"])["state"], "rejected")
+362 |         self.app.products.review(self.admin, item["id"], True, "误拦截")
+363 |         offer = self.offer(self.app.products.detail(item["id"]))
+364 |         self.app.trades.accept(self.buyer, offer["id"], "take-down")
+365 |         self.app.products.offline(self.admin, item["id"], "违规下架")
+    -         self.assertEqual(
+    -             self.app.trades.list_mine(self.buyer)["trades"][0]["state"], "released"
+    -         )
+366 +         self.assertEqual(self.app.trades.list_mine(self.buyer)["trades"][0]["state"], "released")
+367 |         self.assertEqual(self.app.credit.ledger(self.buyer)["score"], 100)
+    |
+
+1 file would be reformatted, 16 files already formatted

@@ -1,18 +1,17 @@
 """Independent end-to-end state, privacy, race and recovery regressions."""
 
-from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
 import json
-from pathlib import Path
 import shutil
-import sqlite3
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+from pathlib import Path
 
 from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "code"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from shiji.application import Application
 from shiji.credit import QUESTIONS
@@ -392,7 +391,7 @@ class SystemTest(unittest.TestCase):
         )
         self.app.products.review(self.admin, item["id"], True, "误拦截")
         offer = self.offer(self.app.products.detail(item["id"]))
-        trade = self.app.trades.accept(self.buyer, offer["id"], "take-down")
+        self.app.trades.accept(self.buyer, offer["id"], "take-down")
         self.app.products.offline(self.admin, item["id"], "违规下架")
         self.assertEqual(
             self.app.trades.list_mine(self.buyer)["trades"][0]["state"], "released"

@@ -29,6 +29,6 @@ test_transaction_rolls_back_failure_after_trade_insert (test_system.SystemTest.t
 test_vote_excludes_parties_duplicate_and_deadline (test_system.SystemTest.test_vote_excludes_parties_duplicate_and_deadline) ... ok
 
 ----------------------------------------------------------------------
-Ran 29 tests in 17.454s
+Ran 29 tests in 12.584s
 
 OK

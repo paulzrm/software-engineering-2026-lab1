@@ -58,7 +58,7 @@ python run.py --data demo-data --cli
 
 ```powershell
 python -m compileall -q .
-python -m unittest discover -s ../tests -v
+python -m unittest discover -s tests -v
 python -m pip install ruff coverage
 python -m ruff check .
 python -m ruff format --check .
