@@ -1,0 +1,7 @@
+code/data/
+demo-data/
+*.sqlite3*
+*.zip
+.coverage*
+htmlcov/
+__pycache__/
